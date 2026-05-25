@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SYNAPSE is an open canonical IR protocol that reduces the N×(N-1)/2 AI model integration problem to 2N — write two functions, connect every model." />
+  <title>SYNAPSE — Canonical IR for AI Model Interoperability</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d1117; --surface: #161b22; --border: #30363d;
+      --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff;
+      --green: #3fb950; --purple: #bc8cff; --orange: #f0883e;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.6; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Nav */
+    nav { border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 32px; height: 56px; position: sticky; top: 0; background: rgba(13,17,23,.92); backdrop-filter: blur(8px); z-index: 100; }
+    .nav-logo { font-weight: 700; font-size: 1rem; color: var(--text); }
+    .nav-logo span { color: var(--purple); }
+    .nav-links { display: flex; gap: 24px; margin-left: auto; }
+    .nav-links a { font-size: 0.875rem; color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+    .nav-cta { background: var(--accent); color: #0d1117 !important; padding: 6px 14px; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
+    .nav-cta:hover { background: #79c0ff; }
+
+    /* Hero */
+    .hero { max-width: 900px; margin: 0 auto; padding: 100px 24px 80px; text-align: center; }
+    .hero-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 4px 14px; font-size: 0.8rem; color: var(--muted); margin-bottom: 32px; }
+    .hero-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+    h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -1px; line-height: 1.15; margin-bottom: 20px; }
+    h1 em { font-style: normal; color: var(--purple); }
+    .hero-sub { font-size: 1.15rem; color: var(--muted); max-width: 560px; margin: 0 auto 40px; }
+    .hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 11px 22px; border-radius: 7px; font-size: 0.925rem; font-weight: 600; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: border-color .15s, background .15s; }
+    .btn:hover { border-color: var(--accent); text-decoration: none; }
+    .btn.primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+    .btn.primary:hover { background: #79c0ff; border-color: #79c0ff; }
+
+    /* Problem / Solution */
+    .section { max-width: 900px; margin: 0 auto; padding: 72px 24px; }
+    .section-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 12px; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.5px; margin-bottom: 16px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 40px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+    .card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 10px; }
+    .card .before { color: #f85149; }
+    .card .after { color: var(--green); }
+    .mono { font-family: monospace; font-size: 0.88rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-top: 12px; white-space: pre; overflow-x: auto; line-height: 1.5; }
+    .c-red { color: #f85149; }
+    .c-green { color: var(--green); }
+    .c-blue { color: var(--accent); }
+    .c-purple { color: var(--purple); }
+    .c-muted { color: var(--muted); }
+    .c-orange { color: var(--orange); }
+
+    /* Stats */
+    .stats-section { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .stats-inner { max-width: 900px; margin: 0 auto; padding: 48px 24px; display: flex; gap: 0; }
+    .stat { flex: 1; text-align: center; padding: 0 24px; border-right: 1px solid var(--border); }
+    .stat:last-child { border-right: none; }
+    .stat .val { font-size: 2.5rem; font-weight: 800; font-family: monospace; color: var(--accent); }
+    .stat .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    @media (max-width: 600px) { .stats-inner { flex-wrap: wrap; } .stat { flex: 1 1 50%; border-right: none; border-bottom: 1px solid var(--border); padding: 24px; } }
+
+    /* How it works */
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-top: 40px; }
+    .step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #0d1117; font-size: 0.8rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .step h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; }
+    .step p { font-size: 0.85rem; color: var(--muted); }
+
+    /* Code */
+    .code-block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 40px; }
+    .code-header { padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+    .code-header .filename { color: var(--text); font-family: monospace; }
+    .code-body { padding: 24px; font-family: monospace; font-size: 0.875rem; overflow-x: auto; white-space: pre; line-height: 1.7; }
+
+    /* Models table */
+    .table-wrap { overflow-x: auto; margin-top: 32px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .5px; }
+    td { padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .tag { display: inline-block; font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); margin: 1px; font-family: monospace; }
+
+    /* Footer */
+    footer { border-top: 1px solid var(--border); padding: 40px 24px; max-width: 900px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; }
+    .footer-logo { font-weight: 700; font-size: 1.1rem; }
+    .footer-logo span { color: var(--purple); }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .footer-links a { font-size: 0.85rem; color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    .footer-copy { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">SYN<span>APSE</span></span>
+  <div class="nav-links">
+    <a href="#how">How it works</a>
+    <a href="#models">Models</a>
+    <a href="https://github.com/synapse-ir">GitHub</a>
+    <a href="https://registry-production-4b29.up.railway.app/docs" class="nav-cta">API docs</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge"><span class="dot"></span> Registry live · <span id="live-count">14</span> models registered</div>
+  <h1>The <em>canonical IR</em> for<br>AI model interoperability</h1>
+  <p class="hero-sub">
+    4 models need 6 custom connectors. 10 models need 45.<br>
+    SYNAPSE reduces N×(N-1)/2 to 2N. Write two functions — connect every model.
+  </p>
+  <div class="hero-ctas">
+    <a class="btn primary" href="https://synapse-ir.github.io/adapter-sdk/getting-started/installation/">Get started</a>
+    <a class="btn" href="https://registry-production-4b29.up.railway.app">Live registry</a>
+    <a class="btn" href="https://github.com/synapse-ir/spec">Read the spec</a>
+  </div>
+</section>
+
+<!-- Problem / Solution -->
+<div style="border-top: 1px solid var(--border)">
+<section class="section">
+  <div class="section-label">The problem</div>
+  <h2>Every AI integration is a<br>custom one-off connector</h2>
+  <p style="color:var(--muted); max-width:600px">Each model has its own schema. When you chain models together, you write bespoke glue code for every pair. N models means N×(N-1)/2 connectors — and each one breaks the moment either model updates its API.</p>
+
+  <div class="two-col">
+    <div class="card">
+      <h3 class="before">Without SYNAPSE</h3>
+      <p style="color:var(--muted); font-size:.875rem">10 models = 45 custom connectors, each fragile and one-off.</p>
+      <div class="mono"><span class="c-muted"># Connecting GPT-4o → BART → FinBERT:</span>
+<span class="c-red">gpt4o_out = openai_client.chat(messages=ir)</span>
+<span class="c-red">bart_in   = {"inputs": gpt4o_out["choices"][0]["message"]["content"]}</span>
+<span class="c-red">bart_out  = hf_client.post("/bart", json=bart_in)</span>
+<span class="c-red">finbert_in = {"text": bart_out[0]["summary_text"]}</span>
+<span class="c-muted"># Breaks when either API changes schema</span></div>
+    </div>
+    <div class="card">
+      <h3 class="after">With SYNAPSE</h3>
+      <p style="color:var(--muted); font-size:.875rem">Write ingress + egress once. Every model speaks canonical IR.</p>
+      <div class="mono"><span class="c-muted"># Same pipeline, any combination of models:</span>
+<span class="c-green">ir = CanonicalIR(payload=..., task_type="summarize")</span>
+<span class="c-green">ir = gpt4o_adapter.egress(gpt4o_adapter.ingress(ir))</span>
+<span class="c-green">ir = bart_adapter.egress(bart_adapter.ingress(ir))</span>
+<span class="c-green">ir = finbert_adapter.egress(finbert_adapter.ingress(ir))</span>
+<span class="c-muted"># Schema changes are isolated to one adapter</span></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- Stats -->
+<div class="stats-section">
+  <div class="stats-inner">
+    <div class="stat"><div class="val" id="stat-models">14</div><div class="lbl">registered models</div></div>
+    <div class="stat"><div class="val">O(N)</div><div class="lbl">adapter complexity</div></div>
+    <div class="stat"><div class="val">30s</div><div class="lbl">heartbeat polling</div></div>
+    <div class="stat"><div class="val">MIT</div><div class="lbl">open source</div></div>
+  </div>
+</div>
+
+<!-- How it works -->
+<section class="section" id="how">
+  <div class="section-label">How it works</div>
+  <h2>Four steps from model to ecosystem</h2>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><h3>Install the SDK</h3><p>pip install synapse-adapter-sdk — one package, no dependencies beyond Python 3.11+.</p></div>
+    <div class="step"><div class="step-num">2</div><h3>Write two functions</h3><p>ingress() converts CanonicalIR into your model's native format. egress() converts your model's output back to CanonicalIR.</p></div>
+    <div class="step"><div class="step-num">3</div><h3>Validate</h3><p>synapse-validate --adapter my_module.MyAdapter --check-registry checks your adapter against 20 standard fixtures and confirms your MODEL_ID is available.</p></div>
+    <div class="step"><div class="step-num">4</div><h3>Register</h3><p>POST your manifest to the live registry. The routing engine discovers your model and starts sending traffic immediately.</p></div>
+  </div>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span>●</span> <span class="filename">my_adapter.py</span>
+    </div>
+    <div class="code-body"><span class="c-muted">from</span> <span class="c-blue">synapse_sdk</span> <span class="c-muted">import</span> AdapterBase, CanonicalIR
+
+<span class="c-muted">class</span> <span class="c-purple">MyModelAdapter</span>(AdapterBase):
+    MODEL_ID        = <span class="c-orange">"my-org/my-model-v1"</span>
+    ADAPTER_VERSION = <span class="c-orange">"1.0.0"</span>
+
+    <span class="c-muted">def</span> <span class="c-green">ingress</span>(self, ir: CanonicalIR) -> dict:
+        <span class="c-muted"># Convert canonical IR → your model's native input format</span>
+        <span class="c-muted">return</span> {<span class="c-orange">"input"</span>: ir.payload.content}
+
+    <span class="c-muted">def</span> <span class="c-green">egress</span>(self, output: dict, ir: CanonicalIR, latency_ms: int) -> CanonicalIR:
+        <span class="c-muted"># Convert your model's output → canonical IR with provenance</span>
+        updated = ir.copy()
+        updated.provenance.append(self.build_provenance(
+            confidence=output[<span class="c-orange">"score"</span>],
+            latency_ms=latency_ms,
+        ))
+        <span class="c-muted">return</span> updated</div>
+  </div>
+</section>
+
+<!-- Registered models -->
+<div style="border-top: 1px solid var(--border)">
+<section class="section" id="models">
+  <div class="section-label">Registry</div>
+  <h2>Models in the live registry</h2>
+  <p style="color:var(--muted)">Routed by capability — task type, domain, compliance tags, and heartbeat health.</p>
+  <div class="table-wrap">
+    <table id="models-table">
+      <thead>
+        <tr>
+          <th>Model ID</th>
+          <th>Task types</th>
+          <th>Domains</th>
+        </tr>
+      </thead>
+      <tbody id="models-tbody">
+        <tr><td colspan="3" style="color:var(--muted); padding: 24px 16px;">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<!-- Footer -->
+<footer>
+  <span class="footer-logo">SYN<span>APSE</span></span>
+  <div class="footer-links">
+    <a href="https://github.com/synapse-ir/spec">Specification</a>
+    <a href="https://github.com/synapse-ir/adapter-sdk">Adapter SDK</a>
+    <a href="https://github.com/synapse-ir/registry">Registry</a>
+    <a href="https://synapse-ir.github.io/adapter-sdk/">Docs</a>
+    <a href="https://registry-production-4b29.up.railway.app/docs">API</a>
+    <a href="https://github.com/synapse-ir/adapter-sdk/blob/main/SECURITY.md">Security</a>
+  </div>
+  <span class="footer-copy">MIT License</span>
+</footer>
+
+<script>
+const REGISTRY = "https://registry-production-4b29.up.railway.app";
+fetch(REGISTRY + "/v1/models")
+  .then(r => r.json())
+  .then(models => {
+    document.getElementById("live-count").textContent = models.length;
+    document.getElementById("stat-models").textContent = models.length;
+    const tbody = document.getElementById("models-tbody");
+    if (!models.length) { tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted)">No models registered yet.</td></tr>'; return; }
+    tbody.innerHTML = models.map(m => `
+      <tr>
+        <td><a href="${REGISTRY}/v1/models/${m.id}" style="font-family:monospace;font-size:.875rem">${m.model_id}</a></td>
+        <td>${(m.task_types||[]).map(t=>`<span class="tag">${t}</span>`).join(" ")}</td>
+        <td>${(m.domains||[]).map(d=>`<span class="tag">${d}</span>`).join(" ")}</td>
+      </tr>
+    `).join("");
+  })
+  .catch(() => {
+    document.getElementById("models-tbody").innerHTML =
+      '<tr><td colspan="3" style="color:var(--muted)">Could not reach registry.</td></tr>';
+  });
+</script>
+</body>
+</html>
